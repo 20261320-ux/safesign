@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SafeSign - 계약서 독소조항 3초 진단 SaaS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Pretendard', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+
+  <!-- 상단 네비게이션 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="bg-indigo-600 text-white font-extrabold px-2.5 py-1 rounded-lg text-lg">S</span>
+        <span class="font-extrabold text-xl tracking-tight text-slate-900">SafeSign</span>
+        <span class="ml-2 text-xs font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">AI 계약 방어 솔루션</span>
+      </div>
+      <div class="flex items-center gap-4 text-sm">
+        <span class="text-slate-500 hidden sm:inline">남은 무료 분석: <strong class="text-indigo-600">1회</strong></span>
+        <button onclick="openPricingModal()" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold px-4 py-2 rounded-lg transition">
+          Pro 업그레이드 (월 19,900원)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 히어로 배너 -->
+  <section class="max-w-6xl mx-auto px-4 pt-10 pb-6 text-center">
+    <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+      서명하기 전 <span class="text-indigo-600">3초만 스캔</span>하세요.<br class="sm:hidden"> 독소조항을 찾아드립니다.
+    </h1>
+    <p class="mt-3 text-slate-600 max-w-2xl mx-auto">
+      어려운 법률 용어 뒤에 숨은 불공정 조항을 찾아 쉬운 말로 번역하고, 상대방에게 보낼 정중한 수정 요청 메일까지 자동으로 작성합니다.
+    </p>
+  </section>
+
+  <!-- 메인 워크스페이스 -->
+  <main class="max-w-6xl mx-auto px-4 pb-16 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    
+    <!-- 좌측: 계약서 입력 영역 -->
+    <div class="lg:col-span-6 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
+      <div class="flex items-center justify-between mb-3">
+        <label class="font-bold text-slate-800">1. 검토할 계약서 내용 입력</label>
+        <div class="flex gap-2">
+          <button onclick="loadSample('freelance')" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold px-2.5 py-1.5 rounded-md transition">
+            샘플: 외주 용역 계약서
+          </button>
+          <button onclick="loadSample('labor')" class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold px-2.5 py-1.5 rounded-md transition">
+            샘플: 근로/알바 계약서
+          </button>
+        </div>
+      </div>
+
+      <textarea id="contractInput" rows="13" 
+        class="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+        placeholder="여기에 계약서 조항을 복사해서 붙여넣거나, 오른쪽 위의 [샘플] 버튼을 눌러보세요..."></textarea>
+
+      <div class="mt-4 flex items-center justify-between">
+        <span class="text-xs text-slate-400">* 입력된 문서는 분석 후 즉시 파기됩니다.</span>
+        <button onclick="analyzeContract()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-xl shadow-md shadow-indigo-200 transition flex items-center gap-2">
+          <span>독소조항 무료 진단하기</span>
+          <span>→</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 우측: 분석 결과 영역 -->
+    <div class="lg:col-span-6 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col justify-between">
+      <div id="emptyState" class="h-full flex flex-col items-center justify-center text-center py-12">
+        <div class="w-14 h-14 bg-slate-100 rounded-full flex items-center justify-center text-2xl mb-3">🔍</div>
+        <h3 class="font-bold text-slate-800 text-lg">아직 분석된 계약서가 없습니다</h3>
+        <p class="text-sm text-slate-500 mt-1 max-w-xs">왼쪽에 계약서 내용을 넣고 진단 버튼을 누르면 위험도와 협상 가이드가 표시됩니다.</p>
+      </div>
+
+      <div id="resultState" class="hidden space-y-5">
+        <!-- 안전 점수 카드 -->
+        <div id="scoreCard" class="p-4 rounded-xl border flex items-center justify-between">
+          <div>
+            <span id="riskBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-full uppercase">위험 등급</span>
+            <h2 id="riskSummary" class="font-bold text-lg mt-1.5 text-slate-900">총 3개의 주의 조항이 발견되었습니다.</h2>
+          </div>
+          <div class="text-right">
+            <span class="text-xs text-slate-500 block">계약 안전 점수</span>
+            <span id="safetyScore" class="text-3xl font-extrabold text-rose-600">42점</span>
+          </div>
+        </div>
+
+        <!-- 발견된 독소조항 리스트 -->
+        <div>
+          <h3 class="font-bold text-sm text-slate-700 mb-2">🚨 발견된 위험 조항 및 쉬운 해석</h3>
+          <div id="clausesList" class="space-y-3 max-h-60 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- 협상 메일 생성기 -->
+        <div class="pt-3 border-t border-slate-100">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="font-bold text-sm text-slate-700">✉️ 원클릭 수정 요청 메일 초안</h3>
+            <button onclick="copyEmail()" class="text-xs bg-slate-800 hover:bg-slate-700 text-white px-3 py-1 rounded-md font-semibold transition">
+              메일 복사하기
+            </button>
+          </div>
+          <textarea id="negotiationEmail" rows="4" readonly
+            class="w-full p-3 bg-indigo-50/50 border border-indigo-100 rounded-xl text-xs text-slate-700 leading-relaxed focus:outline-none"></textarea>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 수익 모델(유료 전환) 모달 -->
+  <div id="pricingModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <div class="flex justify-between items-center mb-4">
+        <span class="text-xs font-bold bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-full">SafeSign 수익 모델 (BM)</span>
+        <button onclick="closePricingModal()" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+      </div>
+      <h3 class="text-xl font-extrabold text-slate-900">내 권리를 지키는 가장 저렴한 보험</h3>
+      <p class="text-sm text-slate-600 mt-1">변호사 검토 비용 30만 원 대신, 합리적인 플랜으로 안전하게 계약하세요.</p>
+      
+      <div class="mt-5 space-y-3">
+        <div class="p-4 border border-slate-200 rounded-xl flex justify-between items-center">
+          <div>
+            <div class="font-bold text-slate-900">단건 정밀 리포트</div>
+            <div class="text-xs text-slate-500">표준계약서 비교 + PDF 리포트 발급</div>
+          </div>
+          <div class="font-extrabold text-indigo-600">3,900원</div>
+        </div>
+        <div class="p-4 border-2 border-indigo-600 bg-indigo-50/30 rounded-xl flex justify-between items-center">
+          <div>
+            <div class="font-bold text-slate-900">Pro 멤버십 (무제한)</div>
+            <div class="text-xs text-slate-500">무제한 스캔 + 노무사/변호사 15분 무료 상담권</div>
+          </div>
+          <div class="font-extrabold text-indigo-600">월 19,900원</div>
+        </div>
+      </div>
+      <button onclick="alert('데모 버전입니다. 실제 결제 모듈(토스페이먼츠/포트원) 연동 영역입니다.'); closePricingModal();" class="mt-5 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition">
+        7일 무료 체험 시작하기
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const samples = {
+      freelance: `제5조 (수정 및 보완)\n갑은 결과물 납품 후에도 만족할 때까지 횟수 제한 없이 무상으로 수정을 요구할 수 있으며, 을은 이에 즉시 응해야 한다.\n\n제8조 (지식재산권의 귀속)\n본 계약에 의해 제작된 모든 결과물의 저작권 및 2차적 저작물 작성권은 대금 지급 여부와 관계없이 계약 체결 즉시 갑에게 귀속된다.\n\n제11조 (지체상금 및 위약금)\n을의 귀책사유로 납품이 지연될 경우, 지체일수 1일당 총 계약금액의 5%를 위약금으로 배상한다.`,
+      labor: `제4조 (임금 및 수당)\n월 급여에는 연장근로수당, 야간근로수당, 휴일근로수당 등 모든 법정 제수당이 포함된 것으로 간주하며(포괄임금제), 추가 근무에 대한 별도 수당은 지급하지 않는다.\n\n제7조 (퇴직 및 손해배상)\n을이 퇴사 30일 전까지 후임자를 구하지 않고 퇴사할 경우, 잔여 급여 지급을 보류하며 손해배상금으로 300만 원을 갑에게 지급한다.`
+    };
+
+    const rules = [
+      {
+        keywords: ['횟수 제한 없이', '무제한', '무상으로 수정'],
+        title: '무제한 무상 수정 독소조항',
+        desc: '수정 횟수와 기간이 제한되지 않아 프로젝트가 끝나지 않고 추가 노동력만 착취당할 위험이 큽니다.',
+        fix: '무상 수정은 기본 2회 이내, 납품 후 7일 이내로 제한하고 초과 시 추가 비용을 청구하도록 수정하세요.'
+      },
+      {
+        keywords: ['지급 여부와 관계없이', '저작권', '귀속'],
+        title: '대금 미지급 시 저작권 상실 위험',
+        desc: '잔금을 받지 못한 상태에서도 결과물의 권리가 상대방에게 넘어가, 돈을 떼이고도 저작권을 주장할 수 없습니다.',
+        fix: '저작권은 "최종 잔금 지급이 완료된 시점"에 이전되는 것으로 명시해야 안전합니다.'
+      },
+      {
+        keywords: ['5%', '위약금', '손해배상'],
+        title: '과도한 위약금 및 배상 조항',
+        desc: '통상적인 업계 표준(1일당 0.1%~0.3%)에 비해 수십 배 높은 징벌적 위약금입니다.',
+        fix: '지체상금률을 1일당 0.1%~0.3% 수준으로 낮추고, 총 계약금액의 10%를 넘지 않도록 상한선을 두세요.'
+      },
+      {
+        keywords: ['포괄임금제', '별도 수당은 지급하지'],
+        title: '공짜 야근 유발 포괄임금 조항',
+        desc: '실제 초과 근무 시간이 약정된 시간을 넘어가더라도 추가 수당을 받기 어렵게 만드는 조항입니다.',
+        fix: '월 고정 연장근로시간을 명확히 기재하고, 초과 시 통상임금의 1.5배를 지급한다는 문구를 요청하세요.'
+      },
+      {
+        keywords: ['후임자를 구하지', '보류'],
+        title: '근로기준법 위반 소지 (임금 체불 및 위약 예정 금지)',
+        desc: '퇴사 시 손해배상액을 미리 정해두거나 일한 급여를 주지 않는 것은 근로기준법 제20조(위약 예정의 금지) 위반입니다.',
+        fix: '해당 조항은 법적 효력이 없으므로 삭제를 요청하시기 바랍니다.'
+      }
+    ];
+
+    function loadSample(type) {
+      document.getElementById('contractInput').value = samples[type];
+    }
+
+    function analyzeContract() {
+      const text = document.getElementById('contractInput').value.trim();
+      if (!text) {
+        alert('검토할 계약서 내용을 먼저 입력하거나 샘플 버튼을 눌러주세요.');
+        return;
+      }
+
+      const detected = rules.filter(rule => rule.keywords.some(kw => text.includes(kw)));
+      const score = Math.max(15, 95 - (detected.length * 22));
+
+      document.getElementById('emptyState').classList.add('hidden');
+      document.getElementById('resultState').classList.remove('hidden');
+
+      const scoreEl = document.getElementById('safetyScore');
+      const badgeEl = document.getElementById('riskBadge');
+      const summaryEl = document.getElementById('riskSummary');
+      const cardEl = document.getElementById('scoreCard');
+
+      scoreEl.innerText = `${score}점`;
+
+      if (detected.length >= 2) {
+        scoreEl.className = 'text-3xl font-extrabold text-rose-600';
+        badgeEl.className = 'text-xs font-extrabold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700';
+        badgeEl.innerText = '🚨 서명 보류 권장 (위험)';
+        cardEl.className = 'p-4 rounded-xl border border-rose-200 bg-rose-50/40 flex items-center justify-between';
+        summaryEl.innerText = `총 ${detected.length}개의 치명적 독소조항이 발견되었습니다.`;
+      } else if (detected.length === 1) {
+        scoreEl.className = 'text-3xl font-extrabold text-amber-600';
+        badgeEl.className = 'text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-100 text-amber-700';
+        badgeEl.innerText = '⚠️ 일부 수정 필요 (주의)';
+        cardEl.className = 'p-4 rounded-xl border border-amber-200 bg-amber-50/40 flex items-center justify-between';
+        summaryEl.innerText = `1개의 불리한 조항이 발견되었습니다.`;
+      } else {
+        scoreEl.className = 'text-3xl font-extrabold text-emerald-600';
+        badgeEl.className = 'text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
+        badgeEl.innerText = '✅ 비교적 안전함';
+        cardEl.className = 'p-4 rounded-xl border border-emerald-200 bg-emerald-50/40 flex items-center justify-between';
+        summaryEl.innerText = `특별한 독소조항이 발견되지 않았습니다.`;
+      }
+
+      const listEl = document.getElementById('clausesList');
+      listEl.innerHTML = '';
+
+      if (detected.length === 0) {
+        listEl.innerHTML = `<div class="p-3 bg-slate-50 rounded-lg text-xs text-slate-600">입력하신 조항 내에서는 주요 불공정 패턴이 탐지되지 않았습니다. 금액과 날짜를 다시 한번 확인하세요.</div>`;
+      } else {
+        detected.forEach(item => {
+          listEl.innerHTML += `
+            <div class="p-3.5 bg-rose-50/60 border border-rose-100 rounded-xl">
+              <div class="font-bold text-sm text-rose-800">• ${item.title}</div>
+              <p class="text-xs text-slate-700 mt-1">${item.desc}</p>
+              <div class="mt-2 text-xs bg-white p-2 rounded-lg border border-rose-100 text-indigo-700 font-semibold">
+                💡 수정 제안: ${item.fix}
+              </div>
+            </div>
+          `;
+        });
+      }
+
+      const emailBox = document.getElementById('negotiationEmail');
+      if (detected.length > 0) {
+        const fixes = detected.map((d, i) => `${i + 1}) ${d.title}: ${d.fix}`).join('\n');
+        emailBox.value = `안녕하세요, 보내주신 계약서 잘 확인했습니다.\n원활한 협업과 상호 명확한 기준 설정을 위해 아래 조항에 대한 조율을 정중히 요청드립니다.\n\n${fixes}\n\n검토 후 회신 주시면 감사하겠습니다.`;
+      } else {
+        emailBox.value = `안녕하세요, 보내주신 계약서 내용 확인 완료했습니다. 안내해주신 조건대로 진행하겠습니다. 감사합니다.`;
+      }
+    }
+
+    function copyEmail() {
+      const emailBox = document.getElementById('negotiationEmail');
+      emailBox.select();
+      document.execCommand('copy');
+      alert('협상 메일 초안이 클립보드에 복사되었습니다!');
+    }
+
+    function openPricingModal() {
+      document.getElementById('pricingModal').classList.remove('hidden');
+    }
+    function closePricingModal() {
+      document.getElementById('pricingModal').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
